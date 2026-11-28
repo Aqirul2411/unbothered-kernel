@@ -432,3 +432,17 @@ CONFIG_LRU_GEN=y
 # whose code this build carries unchanged.
 # ---------------------------------------------------------------------------
 CONFIG_CFI_FORCE_SKIP_CHECK=y
+
+# ---------------------------------------------------------------------------
+# 16. Stop KFENCE's periodic wakeup.
+#
+# CONFIG_KFENCE_SAMPLE_INTERVAL=500 makes KFENCE, a debug allocator, interrupt
+# every CPU twice a second to sample an allocation. On a phone that is a periodic
+# IPI storm that never finds anything: it exists to catch heap bugs in
+# development, and this kernel is not a development kernel.
+#
+# Templar's v7.5 changelog carries the same change ("eliminate periodic KFENCE
+# 500ms IPI wakeups"), and their config sets the interval to 0 while keeping
+# KFENCE compiled. That is what this does: nothing is removed, the timer stops.
+# ---------------------------------------------------------------------------
+CONFIG_KFENCE_SAMPLE_INTERVAL=0
