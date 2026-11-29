@@ -446,3 +446,23 @@ CONFIG_CFI_FORCE_SKIP_CHECK=y
 # KFENCE compiled. That is what this does: nothing is removed, the timer stops.
 # ---------------------------------------------------------------------------
 CONFIG_KFENCE_SAMPLE_INTERVAL=0
+
+# ---------------------------------------------------------------------------
+# 17. RCU_LAZY: batch callbacks instead of starting grace periods immediately.
+#
+# Every call_rcu() normally starts a grace period at once, so an idle phone wakes
+# to run a callback nothing is waiting for. RCU_LAZY keeps such callbacks on a
+# lazy list and flushes them on delay, on memory pressure, or when the list grows;
+# call_rcu_hurry() opts a caller back into immediate behaviour. This is why both
+# Templar and InverseCrown carry it, and it is the one optimisation those two
+# kernels had that ours did not (tree commit a2cf73a83cf4).
+#
+# Prerequisites, both already true here: CONFIG_RCU_NOCB_CPU=y, and the ROM's own
+# command line passes rcu_nocbs=0-7 - so callbacks are offloaded on every CPU and
+# the batching applies to all of them, not just the little cores.
+#
+# Runtime escape hatch, no rebuild: rcutree.enable_rcu_lazy=0 on the command line,
+# or /sys/module/rcutree/parameters/enable_rcu_lazy.
+# ---------------------------------------------------------------------------
+CONFIG_RCU_LAZY=y
+# CONFIG_RCU_LAZY_DEFAULT_OFF is not set
