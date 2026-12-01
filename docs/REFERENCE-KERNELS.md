@@ -57,3 +57,36 @@ Both of them "tried, then reverted" workqueue power-efficient mode being disable
 and both reverted the sched/pelt "avoid underestimation" patch as no-net-change,
 which our ACK tree carries. Neither changelog represented a net advantage over
 what this project already ships.
+
+## The base is now final: Linux 5.10.276 (EOL)
+
+kernel.org's own metadata lists `5.10.276` with `iseol: true`, so 5.10 reached
+end of life at that tag. For marble that is the end of the road by construction:
+the ROM's vendor modules are built for 5.10 GKI, so a newer base is not an option
+regardless of what upstream does.
+
+What that means in practice:
+
+- ACK's `android12-5.10-lts` is still at 5.10.275 and will not merge 276, so the
+  last release was merged directly from Greg's stable tag (`07cb8213d114`,
+  tree `9802237d9176`).
+- One conflict, in `include/net/sock.h`, and it needed both sides:
+
+  ```
+  1659b53ca86e  net: protect negative destination advice with RCU
+                (5.10.276) adds rcu_read_lock() around __sk_dst_get(), which
+                dereferences sk_dst_cache under RCU - a real fix.
+  054258ff896e  ANDROID: ABI fixup for abi break in struct dst_ops
+                (ours) keeps the old negative_advice signature for KMI and casts
+                at the call site.
+  ```
+
+  Resolved by keeping the cast and adding the RCU protection.
+
+- From here every change is either our own patch or a backport. That is what the
+  last two weeks have been anyway (AEGIS v0.2, KFENCE interval, RCU_LAZY), so the
+  practical difference is small - but it does mean "wait for upstream to fix it"
+  is no longer available for this device.
+- Security: no more stable security releases for 5.10. For a personal phone with
+  root that is a considered risk rather than an emergency, but it is a risk that
+  gets worse with time, and it is the main argument for a newer device.
