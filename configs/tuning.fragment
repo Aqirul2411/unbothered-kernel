@@ -466,3 +466,24 @@ CONFIG_KFENCE_SAMPLE_INTERVAL=0
 # ---------------------------------------------------------------------------
 CONFIG_RCU_LAZY=y
 # CONFIG_RCU_LAZY_DEFAULT_OFF is not set
+
+# ---------------------------------------------------------------------------
+# 18. CPU_INPUT_BOOST: hold the CPU at its ceiling for 100 ms after input.
+#
+# The frames that follow a touch are rendered while the scheduler is still down
+# at idle frequencies, which is where scroll jank on this phone shows up. This
+# raises the freq_qos floor of every policy to that policy's own advertised
+# maximum for 100 ms after touch, touchpad or keypad input, then releases it to
+# "no floor", leaving any floor the vendor power HAL set untouched.
+#
+# Source: Sultan Alsawaf's cpu_input_boost
+# (kerneltoast/android_kernel_google_bluecross, drivers/cpufreq/cpu_input_boost.c),
+# ported into this tree with the msm_drm notifier dropped (there is no msm_drm
+# in a GKI kernel) and policy->min writes replaced by freq_qos requests. The
+# 100 ms is that driver's own Kconfig default.
+#
+# Escape hatch, no rebuild: the driver is built in and has no sysfs knobs, so
+# the comparison is the previous build (5.10.276), which carries no such driver.
+# ---------------------------------------------------------------------------
+CONFIG_CPU_INPUT_BOOST=y
+CONFIG_INPUT_BOOST_DURATION_MS=100
