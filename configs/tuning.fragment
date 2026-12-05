@@ -487,3 +487,24 @@ CONFIG_RCU_LAZY=y
 # ---------------------------------------------------------------------------
 CONFIG_CPU_INPUT_BOOST=y
 CONFIG_INPUT_BOOST_DURATION_MS=100
+
+# ---------------------------------------------------------------------------
+# 19. DEVFREQ_BOOST: the same window, applied to the GPU instead of the CPUs.
+#
+# A scroll can be limited by either side: the CPU has to build the frames and
+# the GPU has to draw them. This raises the GPU's devfreq floor for the same
+# 100 ms after touch input, through the min_freq pm_qos constraint that devfreq
+# core already reads, so it needs no per-device frequency table: the request is
+# set to a value above any OPP and devfreq clamps it to the real maximum.
+#
+# It is a reimplementation of Sultan Alsawaf's devfreq_boost rather than a port:
+# the original needs msm_drm notifications (not present in a GKI kernel) and its
+# own devfreq_boost.h/DEVFREQ_MSM_CPUBW interface, and this tree's devfreq_class
+# is static, so an outside driver cannot enumerate devfreq instances. The device
+# is found by scanning the platform bus for the kgsl device instead.
+#
+# Escape hatch, no rebuild: compare against the previous build, which boosts the
+# CPU only.
+# ---------------------------------------------------------------------------
+CONFIG_DEVFREQ_BOOST=y
+CONFIG_DEVFREQ_BOOST_DURATION_MS=100

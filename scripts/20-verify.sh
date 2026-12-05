@@ -102,7 +102,12 @@ TUNED_COUNT=0
 if [ "$IDENTITY" = "own" ]; then
   ALLOW_RE="$(grep -vE '^[[:space:]]*(#|$)' "$ALLOW" 2>/dev/null | paste -sd'|' - || true)"
 
-  TUNING="$ROOT/configs/tuning.fragment"
+  TUNING="$ROOT/work/tuning.fragment"
+  # TUNING=diag assembles this file from two sources, so the assembled copy is
+  # what defines "the symbols we asked for". Reading configs/tuning.fragment
+  # alone failed the first diagnostic build for the two symbols that only the
+  # addendum sets - a verifier that is right about the wrong file.
+  [ -f "$TUNING" ] || TUNING="$ROOT/configs/tuning.fragment"
   if [ -f "$TUNING" ]; then
     # Only real settings count: CONFIG_X=... or "# CONFIG_X is not set". The file
     # is full of prose that names symbols (the reverted KASAN entry, for one) and
@@ -287,6 +292,41 @@ case "$IDENTITY:$KSU" in
     # CONFIG_KSU_SUSFS going missing, and step 3 already fails on that.
     ;;
 esac
+
+# --- 5. KMI: exported symbol CRCs must not drift -----------------------------
+# A vendor module carries the CRCs it was built against in its __versions
+# section; the kernel refuses to load it if any of them differ. Our tuning and
+# our extra drivers are compiled into the Image, so the way to know a release
+# can still load /vendor_dlkm's modules is to prove the exported symbol table
+# did not change. Module.symvers is exactly that table, with CRCs.
+#
+# The reference is recorded from a build that booted, then enforced on every
+# build after it. New symbols are fine (nothing was built against them);
+# changed or missing ones are not.
+KMI_REF="$ROOT/configs/kmi-reference.txt"
+SYMVERS="$ROOT/work/out/Module.symvers"
+if [ -f "$SYMVERS" ]; then
+  KMI_CUR="$OUT/kmi-current.txt"
+  awk 'NF >= 2 { print $2, $1 }' "$SYMVERS" | sort -u > "$KMI_CUR"
+  if [ ! -f "$KMI_REF" ]; then
+    warn "KMI: no configs/kmi-reference.txt yet; recorded $(wc -l < "$KMI_CUR") exported CRCs"
+    warn "KMI: review $KMI_CUR and commit it as configs/kmi-reference.txt to start enforcing"
+  else
+    cut -d' ' -f1 "$KMI_REF" | sort -u > "$OUT/kmi-ref.names"
+    cut -d' ' -f1 "$KMI_CUR" | sort -u > "$OUT/kmi-cur.names"
+    ADDED=$(comm -13 "$OUT/kmi-ref.names" "$OUT/kmi-cur.names" | wc -l)
+    REMOVED=$(comm -23 "$OUT/kmi-ref.names" "$OUT/kmi-cur.names" | wc -l)
+    join -j1 "$KMI_REF" "$KMI_CUR" | awk '$2 != $3 { print $1, $2, $3 }' \
+      > "$OUT/kmi-changed.txt"
+    CHANGED=$(wc -l < "$OUT/kmi-changed.txt")
+    say "KMI: $(wc -l < "$OUT/kmi-ref.names") reference symbols, $ADDED new, $CHANGED changed, $REMOVED gone"
+    if [ "$CHANGED" -ne 0 ]; then
+      sed -n '1,20p' "$OUT/kmi-changed.txt" | sed 's/^/    /'
+      die "KMI: $CHANGED exported symbol CRC(s) changed; vendor modules built for this KMI would refuse to load"
+    fi
+    [ "$REMOVED" -eq 0 ] || die "KMI: $REMOVED exported symbol(s) are no longer exported"
+  fi
+fi
 
 # --- summary ---------------------------------------------------------------
 echo
