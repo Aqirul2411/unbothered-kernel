@@ -354,8 +354,11 @@ CONFIG_PANIC_TIMEOUT=5
 # with the line above - an idle governor that mispredicts shows up as a phone
 # that does not wake, not as a warning.
 # ---------------------------------------------------------------------------
+# 2026-12-19: default switched back to TEO after reports of the phone running
+# hot while charging and on mobile data. AEGIS stays compiled and selectable:
+# echo aegis > /sys/devices/system/cpu/cpuidle/current_governor to compare.
 CONFIG_CPU_IDLE_GOV_AEGIS=y
-CONFIG_CMDLINE="stack_depot_disable=on kasan.stacktrace=off kvm-arm.mode=protected cgroup_disable=pressure cgroup.memory=nokmem cpuidle.governor=aegis"
+CONFIG_CMDLINE="stack_depot_disable=on kasan.stacktrace=off kvm-arm.mode=protected cgroup_disable=pressure cgroup.memory=nokmem cpuidle.governor=teo"
 
 # ---------------------------------------------------------------------------
 # 13. MGLRU (multi-generational LRU): the newer generation, built but not
