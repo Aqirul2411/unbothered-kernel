@@ -527,6 +527,6 @@ CONFIG_DEVFREQ_BOOST_DURATION_MS=100
 # with more than 100 us exit latency around the clock, which is battery/heat
 # for an audio benefit that only exists while audio is playing.
 #
-# Runtime switch: /sys/module/audio_rt_boost/parameters/enabled (0/1)
+# Runtime switch: /sys/module/audio_rt_boost/parameters/{enabled,boost_prio}
 # ---------------------------------------------------------------------------
 CONFIG_AUDIO_RT_BOOST=y
