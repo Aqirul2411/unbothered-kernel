@@ -511,3 +511,22 @@ CONFIG_INPUT_BOOST_DURATION_MS=100
 # ---------------------------------------------------------------------------
 CONFIG_DEVFREQ_BOOST=y
 CONFIG_DEVFREQ_BOOST_DURATION_MS=100
+
+# ---------------------------------------------------------------------------
+# 20. AUDIO_RT_BOOST: audio threads on SCHED_FIFO priority 2.
+#
+# When audioserver/AudioFlinger names a thread AudioOut/AudioIn/FastMixer/
+# FastCapture (or audioserver itself), raise it to SCHED_FIFO priority 2 via a
+# kprobe on __set_task_comm, unless it is already a realtime task. AudioFlinger
+# asks for this itself; this covers the threads whose request is refused, so
+# they preempt ordinary UI work while a buffer is being filled.
+#
+# Behaviour follows ZoyaKernel's qos_audio_tweaks (Kana Wesley Yamada); the
+# code is rewritten for GPL-2.0 because that file is GPL-3.0-only. Its 100 us
+# CPU-latency PM QoS request is deliberately NOT taken: that blocks idle states
+# with more than 100 us exit latency around the clock, which is battery/heat
+# for an audio benefit that only exists while audio is playing.
+#
+# Runtime switch: /sys/module/audio_rt_boost/parameters/enabled (0/1)
+# ---------------------------------------------------------------------------
+CONFIG_AUDIO_RT_BOOST=y
